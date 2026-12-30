@@ -1,0 +1,14 @@
+# Local runtime, secrets, cookies and model libraries are NEVER committed at the outer level either.
+空间画布_v2.0.0_5幢306/private/
+空间画布_v2.0.0_5幢306/ai.json
+空间画布_v2.0.0_5幢306/ai3d.json
+空间画布_v2.0.0_5幢306/studio.json
+空间画布_v2.0.0_5幢306/ai-gallery/
+空间画布_v2.0.0_5幢306/node_modules/
+空间画布_v2.0.0_5幢306/models-loong/
+空间画布_v2.0.0_5幢306/models-cc0/
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc
+*.tmp

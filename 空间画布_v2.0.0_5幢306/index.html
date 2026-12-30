@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Room Canvas · 空间画布</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/src/style.css">
+  <link rel="stylesheet" href="/src/start.css">
+  <link rel="stylesheet" href="/src/controls.css">
+  <link rel="stylesheet" href="/src/photos.css">
+  <link rel="stylesheet" href="/src/records.css">
+  <link rel="stylesheet" href="/src/ai-picture.css?v=20261230m">
+  <link rel="stylesheet" href="/src/ui.css?v=20261230m">
+  <script type="importmap">{"imports":{"three":"/vendor/three.module.js","three/addons/":"/vendor/addons/"}}</script>
+  <script type="module" src="/src/main.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="identity">
+        <button id="back" class="square" aria-label="返回全屋" title="返回全屋 · Esc" hidden>
+          <svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+        </button>
+        <div><h1 id="title">空间画布</h1><small id="source">Room Canvas</small></div>
+        <div id="floors" role="group" aria-label="楼层" hidden>
+          <button data-floor="1" aria-pressed="true">一层</button>
+          <button data-floor="2" aria-pressed="false">二层</button>
+        </div>
+      </div>
+      <nav class="tabs" aria-label="视角">
+        <button data-mode="plan"><svg viewBox="0 0 24 24"><path d="M3 3h18v18H3zM3 12h10M13 3v13M13 9h8"/></svg>平面</button>
+        <button data-mode="model"><svg viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10"/></svg>3D 灰模</button>
+        <button data-mode="real" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 4h18v16H3zM3 17l6-6 4 4 3-3 5 5"/><circle cx="15" cy="8" r="1"/></svg>3D 实景</button>
+      </nav>
+      <div class="tools">
+        <button id="edit" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></svg>编辑</button>
+        <button id="materials"><svg viewBox="0 0 24 24"><path d="M4 3h13v6H4zM17 6h4v7H11v3m-1 0h2v5h-2z"/></svg>换材</button>
+        <button id="palette" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.8 1.8-1.6 0-.6-.3-1.1-.3-1.7 0-.8.7-1.4 1.5-1.4H17a4 4 0 0 0 4-4c0-4.4-4-8.3-9-8.3Z"/><circle cx="7.6" cy="11.4" r="1"/><circle cx="11.2" cy="7.6" r="1"/><circle cx="15.6" cy="9.4" r="1"/></svg>智能配色</button>
+        <button id="lines"><svg viewBox="0 0 24 24"><circle cx="5" cy="5" r="2"/><circle cx="19" cy="19" r="2"/><path d="M7 5h10a3.5 3.5 0 0 1 0 7H7a3.5 3.5 0 0 0 0 7h10"/></svg>水电</button>
+        <button id="snapshot"><svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg><span>取景<span id="camera-detail" hidden>精渲</span></span></button>
+        <button id="ai-picture-btn" aria-pressed="false" title="把当前视角生成照片级 AI 效果图"><svg viewBox="0 0 24 24"><path d="M11 4l1.8 4.7L17.5 10.5l-4.7 1.8L11 17l-1.8-4.7L4.5 10.5l4.7-1.8zM18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg><span>AI 出图</span></button>
+        <button id="more" class="square" aria-label="更多工具" title="更多工具" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 12h.7m7 0h.7m7 0h.7" style="stroke-width:3.4"/></svg></button>
+      </div>
+      <div id="extras" hidden>
+        <button id="files">图纸与记录</button>
+        <button id="paving">铺贴核对</button>
+        <button id="history">出图记录</button>
+        <button id="soft">隐藏软装</button>
+        <button id="reset-view">重置视角</button>
+        <button id="reduce">减少动效</button>
+      </div>
+    </header>
+    <section class="work">
+      <div class="stage">
+        <div id="view"></div>
+        <div id="plan" hidden></div>
+        <div id="local-tools" hidden>
+          <button id="cabinet">门柜</button>
+          <button id="walk" title="WASD 或拖动摇杆">漫游</button>
+        </div>
+        <div id="stick" aria-label="漫游摇杆" hidden><i></i></div>
+        <p id="status" role="status">正在加载空间…</p>
+      </div>
+      <aside aria-label="查看工具" inert>
+        <div class="side-head">
+          <h2 id="heading"></h2>
+          <button id="close" class="square" aria-label="收起工具"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+        </div>
+        <div id="panel"></div>
+      </aside>
+    </section>
+    <footer>
+      <div class="left">
+        <label class="field" title="切换房间">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg>
+          <select id="rooms" aria-label="房间"></select>
+        </label>
+        <label class="field" title="画质：分辨率 / 阴影 / 采样">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10m4 0h2M4 17h2m4 0h10M14 4v6M6 14v6"/></svg>
+          <select id="quality" aria-label="画质" hidden>
+            <option value="auto">画质 自动</option><option value="eco">画质 流畅</option>
+            <option value="standard">画质 均衡</option><option value="high">画质 精致</option>
+          </select>
+        </label>
+        <button id="guide" hidden>用我的户型</button>
+        <label class="field" title="全屋墙高（剖切高度）">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V8h16v12M4 12h16M9 8v12M15 8v12"/></svg>
+          <select id="wallh" aria-label="墙高（全景剖切高度）" title="全景墙高" hidden>
+            <option value="0.68">墙高 0.68m</option>
+            <option value="1.2">墙高 1.2m</option>
+            <option value="1.6">墙高 1.6m</option>
+            <option value="2.2">墙高 2.2m</option>
+            <option value="3.2">墙高 全高</option>
+          </select>
+        </label>
+      </div>
+      <span id="hint"></span>
+      <div class="right">
+        <button id="sun" title="日照与灯光" aria-label="日照与灯光"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></svg></button>
+        <div id="time" class="tabs" role="group" aria-label="光照">
+          <button data-light="day">白天</button><button data-light="night">夜晚</button>
+        </div>
+        <div id="schemes" class="tabs" role="group" aria-label="材质方案">
+          <button data-scheme="A">方案 A</button><button data-scheme="B">方案 B</button>
+        </div>
+      </div>
+    </footer>
+  </main>
+  <section id="records" hidden></section>
+  <dialog id="picture" aria-label="取景预览">
+    <div class="picture-head">
+      <h2>取景</h2>
+      <div class="tabs" role="group" aria-label="取景方式">
+        <button data-picture="quick" aria-pressed="true">当前机位</button>
+        <button data-picture="studio" aria-pressed="false">精细样板</button>
+      </div>
+      <div class="picture-head-actions">
+        <button id="more-shots" aria-expanded="false" title="对比 / 记录 / 精细样板">更多 ▾</button>
+        <button id="cancel">返回</button>
+      </div>
+    </div>
+    <ol id="shot-guide" class="shot-guide" aria-label="取景三步">
+      <li><b>1</b><span>回到画面，拖动 / 滚轮到想要的角度</span></li>
+      <li><b>2</b><span>点顶部「取景」冻结当前画面</span></li>
+      <li><b>3</b><span>点「保存 PNG」下载，或「存入记录」留档</span></li>
+    </ol>
+    <div class="picture-grid">
+      <figure>
+        <div class="picture-image">
+          <img alt="当前三维视角">
+          <p id="picture-fallback" hidden>图片暂时无法显示</p>
+        </div>
+        <figcaption>
+          <span id="picture-caption" aria-live="polite"></span>
+          <div class="capture-actions">
+            <button id="frame-compare" hidden>查看实时画面</button>
+            <button id="frame-render" hidden>精渲当前机位</button>
+            <a id="save" download="room-view.png">保存 PNG</a>
+          </div>
+        </figcaption>
+        <p id="frame-status" role="status" hidden></p>
+      </figure>
+      <section id="studio" aria-label="精细样板" hidden>
+        <div class="tabs" role="group" aria-label="样板场景">
+          <button data-study="kitchen">厨房</button>
+          <button data-study="vanity">盥洗台</button>
+          <button data-study="lounge">客厅</button>
+        </div>
+        <p>固定构图，仅参考墙面、木饰面和地面三种颜色，不还原原户型、机位或贴图。</p>
+        <p id="studio-info"></p>
+        <section id="studio-config" hidden>
+          <label>配色来源<select id="studio-room"></select></label>
+          <div class="studio-options">
+            <label>材质方案<select id="studio-scheme"><option value="A">方案 A</option><option value="B">方案 B</option></select></label>
+            <label>光照<select id="studio-light"><option value="day">白天</option><option value="night">夜晚</option></select></label>
+          </div>
+          <div id="studio-palette"></div>
+          <button class="primary" id="studio-render">用此配色渲染</button>
+          <button id="studio-compare" hidden>查看内置样片</button>
+        </section>
+        <p id="studio-status" role="status"></p>
+      </section>
+    </div>
+  </dialog>
+  <noscript>需要在浏览器中启用 JavaScript。</noscript>
+</body>
+</html>
